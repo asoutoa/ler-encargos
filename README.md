@@ -1,28 +1,54 @@
 # Ler Encargos
 
-Web de encargos de libros para Ler Librerías de Santa Comba.
+Aplicación de Ler Librerías de Santa Comba para buscar y encargar libros, consultar su estado y gestionar los pedidos desde el panel de empleados. Recogida y pago en tienda.
 
-## Funcionalidades
-
-- Búsqueda bibliográfica en Google Books.
-- Carrito de encargos con recogida y pago en tienda.
-- Registro de pedidos y seguimiento mediante código + email.
-- Panel administrativo autenticado con Supabase Auth y RLS.
+- [Aplicación](https://ler-encargos.vercel.app/)
+- [Seguimiento](https://ler-encargos.vercel.app/seguimiento): código y teléfono o correo electrónico usado en el encargo.
+- [Panel de empleados](https://ler-encargos.vercel.app/admin): acceso mediante Supabase Auth y permisos de la tienda.
 
 ## Desarrollo
 
-Instala dependencias con `npm install`, copia `.env.example` a `.env.local` y ejecuta `npm run dev`.
+Requisitos: Node.js 22, npm y un entorno Supabase **de pruebas** para probar persistencia o autenticación.
 
-Variables necesarias: `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (publicable).
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev
+```
 
-El esquema de Supabase requiere las funciones `place_book_order` y `track_book_order` con ejecución limitada a roles `anon` y `authenticated`. Ambas funciones acceden a datos como `security definer`, con parámetros validados. El acceso directo a tablas de encargos no está permitido a clientes anónimos.
+Abre [localhost:3000](http://localhost:3000). Para comprobar cambios antes de publicarlos:
 
-Para habilitar un empleado, créalo en Supabase Auth y añade su usuario a la tabla `staff` indicando el ID de la tienda.
+```bash
+npm run lint   # Comprobación de tipos
+npm run build  # Compilación de producción
+```
 
-### Pendientes antes de apertura pública
+## Estructura
 
-- Revisar la política de privacidad, identidad del responsable y periodo de conservación.
-- Añadir captcha y protección frente a abuso al formulario y consultas.
-- Configurar emails transaccionales y probar flujo completo con personal real.
-- Confirmar precios, condiciones y las normas de recogida.
-- Activar el alojamiento y despliegue de Vercel.
+| Ruta | Responsabilidad |
+| --- | --- |
+| `app/page.tsx` | Catálogo, encargo manual, carrito y formulario del cliente. |
+| `app/seguimiento/` | Consulta del estado del encargo. |
+| `app/admin/` | Acceso del personal y gestión de estados con permisos Supabase. |
+| `app/api/` | Rutas de búsqueda, creación de encargos y seguimiento. |
+| `lib/` | Conexiones a Supabase y Google Sheets. |
+| `public/` | Recursos de marca e icono para la pantalla de inicio de iPhone. |
+
+La búsqueda consulta Google Books y Open Library; si no aparece el libro, el cliente puede solicitarlo manualmente. Supabase es la fuente principal de encargos. El esquema existente usa las funciones `place_book_order` y `track_book_order`, y las tablas `orders`, `order_items` y `staff` con RLS. El esquema productivo se gestiona fuera de este repositorio: no lo recrees ni cambies para ejecutar un smoke test.
+
+## Configuración
+
+- `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: proyecto Supabase correspondiente al entorno. La segunda es la clave publicable, no la clave de administración ni la de servicio.
+- `GOOGLE_SERVICE_ACCOUNT_JSON` y `GOOGLE_SHEETS_ID`: opcionales, solo en el servidor. Configúralos únicamente en el entorno que deba exportar encargos. Mantén privada la hoja y comparte con la cuenta de servicio solo la hoja necesaria.
+- Los pedidos se guardan en Supabase antes de intentar la exportación. La exportación añade filas al crear un pedido; no sincroniza cambios de estado ni activa notificaciones. Si falla, el pedido sigue en Supabase. No hay reintento automático actualmente.
+
+No subas `.env.local`, claves de servicio, datos de clientes ni archivos con accesos internos. Usa valores de prueba para desarrollar y automatizar.
+
+## Publicación y verificación
+
+1. Crea una rama, revisa el cambio por PR y guarda los cambios en commits descriptivos.
+2. Ejecuta las comprobaciones y usa una Preview protegida de Vercel para la última revisión.
+3. Publica el commit verificado en el proyecto Vercel `ler-encargos`. Comprueba la portada, el buscador y el icono en el dominio de producción. No cambies Supabase ni la hoja al publicar código.
+4. Prueba la creación de pedidos y el guardado de estados solo en un entorno aislado con fixtures. Para validar el panel, cubre guardado correcto, rechazo y cambio concurrente.
+
+Para las reglas de trabajo de este repositorio, consulta [AGENTS.md](AGENTS.md).
