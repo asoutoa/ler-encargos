@@ -50,7 +50,8 @@ function lerPlanNotice_(rows, edit, config) {
   // A Pedido notice never claims the entire order is ready. Recibido waits for all known lines.
   if (edit.next === "Recibido" && !group.every(row => lerText_(row[9]) === "Recibido")) return null;
   const channels = LER_CHANNELS[preference];
-  const phone = rawPhone.replace(/[ ().-]/g, "");
+  const strippedPhone = rawPhone.replace(/[ ().-]/g, "");
+  const phone = strippedPhone.startsWith("00") ? "+" + strippedPhone.slice(2) : strippedPhone;
   const phoneValid = /^\+[1-9]\d{7,14}$/.test(phone) || /^[67-9]\d{8}$/.test(phone);
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !/[;,<>]/.test(email) && email.length <= 254;
   const text = edit.next === "Pedido"
