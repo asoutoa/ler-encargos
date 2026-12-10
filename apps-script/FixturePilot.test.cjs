@@ -49,7 +49,7 @@ function fixture(opts={}){
   const sheet = {
     getName:()=>"Encargos", getLastColumn:()=>15, getLastRow:()=>2,
     getRange:(row)=>({getDisplayValues:()=>row===1?[["Canal de aviso","Total de líneas"]]:
-      [[id,"2026-12-11T00:00:00Z","Fixture","+34600000000",opts.email ?? "approved@example.invalid","Libro","","","1","Recibido","","",id+"-1","both","1"]]})
+      [[id,"2026-12-11T00:00:00Z","Fixture",opts.phone ?? "+34600000000",opts.email ?? "approved@example.invalid","Libro","","","1","Recibido","","",id+"-1","both","1"]]})
   };
   const event = {
     source:{getId:()=>opts.id ?? "fixture-id"},triggerUid:opts.trigger ?? "test-trigger",value:"Recibido",oldValue:"Pendiente",
@@ -78,6 +78,11 @@ test("rejects wrong mode, sheet, trigger, non-pilot order, arbitrary recipients 
     {props:{LER_PILOT_WA_TEMPLATE_RECIBIDO:"real_template"}}]) {
     const f=fixture(options); assert.equal(f.run(),undefined); assert.equal(f.issued.length,0);
   }
+});
+test("normalizes the WhatsApp international 00 prefix before exact recipient check",()=>{
+  const f=fixture({phone:"0034 600 000 000"});
+  assert.deepEqual(plain(f.run()).map(x=>x.outcome),["accepted","accepted"]);
+  assert.equal(f.issued[1].address,"+34600000000");
 });
 test("lock contention or Properties quota error prevents all sends",()=>{
   for(const options of [{lockBusy:true},{ledgerQuota:true}]){
