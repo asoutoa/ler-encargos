@@ -42,6 +42,8 @@ La búsqueda consulta Google Books y Open Library; si no aparece el libro, el cl
 - `GOOGLE_SERVICE_ACCOUNT_JSON` y `GOOGLE_SHEETS_ID`: opcionales, solo en el servidor. Configúralos únicamente en el entorno que deba exportar encargos. Mantén privada la hoja y comparte con la cuenta de servicio solo la hoja necesaria.
 - Los pedidos se guardan en Supabase antes de intentar la exportación. La exportación añade filas al crear un pedido; no sincroniza cambios de estado ni activa notificaciones. Si falla, el pedido sigue en Supabase. No hay reintento automático actualmente.
 
+El selector de canal de aviso está desactivado por defecto. Consulta [preferencias de avisos del encargo](docs/preferencia-de-avisos.md).
+
 No subas `.env.local`, claves de servicio, datos de clientes ni archivos con accesos internos. Usa valores de prueba para desarrollar y automatizar.
 
 ## Publicación y verificación

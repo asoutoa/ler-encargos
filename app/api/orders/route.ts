@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exportOrder } from "@/lib/sheets";
 import { publicClient } from "@/lib/supabase";
+import { isNotificationPreference, usesEmail, usesWhatsApp, plausibleWhatsAppNumber } from "@/lib/order-notification-preference";
 
 type OrderItem = { title: string; author: string; isbn: string; quantity: number };
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,6 +54,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Revisa el nombre, el teléfono y el email si lo has indicado." }, { status: 400 });
   }
 
+  const preference = c.notificationPreference;
+  if (preference !== undefined) {
+    if (process.env.LER_ORDER_NOTIFICATIONS_ENABLED !== "true") {
+      return NextResponse.json({ error: "Los avisos no están disponibles. Recarga la página para continuar." }, { status: 409 });
+    }
+    if (!isNotificationPreference(preference)) {
+      return NextResponse.json({ error: "Selecciona un canal válido para los avisos." }, { status: 400 });
+    }
+    if (usesEmail(preference) && !email) {
+      return NextResponse.json({ error: "Introduce un email para recibir los avisos." }, { status: 400 });
+    }
+    if (usesWhatsApp(preference) && !plausibleWhatsAppNumber(phone)) {
+      return NextResponse.json({ error: "Introduce un número de WhatsApp válido, con prefijo si es internacional." }, { status: 400 });
+    }
+  }
+
   try {
     const { data: code, error } = await publicClient().rpc("place_book_order", {
       p_name: name, p_email: email || null, p_phone: phone, p_notes: notes, p_items: items,
@@ -63,12 +80,14 @@ export async function POST(req: NextRequest) {
       }
       throw error;
     }
+    let notificationPreferenceSaved = false;
     try {
-      await exportOrder(String(code), {name, email, phone, notes}, items);
+      await exportOrder(String(code), {name, email, phone, notes, notificationPreference: preference}, items);
+      notificationPreferenceSaved = preference !== undefined;
     } catch (e) {
       console.error("Order sheet export failed", e instanceof Error ? e.message : "Unknown error");
     }
-    return NextResponse.json({ code }, { status: 201 });
+    return NextResponse.json({ code, ...(preference !== undefined ? { notificationPreferenceSaved } : {}) }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "No se pudo registrar el encargo. Inténtalo más tarde." }, { status: 500 });
   }
