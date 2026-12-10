@@ -1,0 +1,7 @@
+# Preferencia de avisos del encargo
+
+La elección es por encargo: `email`, `whatsapp` o `both`. El email es obligatorio solo en los dos modos que lo usan; el teléfono sigue siendo obligatorio para el seguimiento. Los pedidos de clientes antiguos que no envían una preferencia conservan el comportamiento actual. Esta elección solo se usa para avisos del encargo.
+
+El servidor escribe el valor en la columna N de cada línea del encargo, en la pestaña `Encargos`. La columna O lleva el total esperado de líneas distintas de ese encargo (no la cantidad de ejemplares). Para pedidos sin elección conserva A:M. Supabase es la fuente del encargo, pero no almacena esta elección. Si Sheets falla tras registrar el encargo, se devuelve el código, se avisa de que la preferencia no quedó confirmada y no se invita a repetir el pedido. No se envían mensajes en este cambio. El exportador comprueba ambos encabezados antes de escribir y solo confirma la preferencia si la respuesta de Sheets confirma exactamente todas las líneas A:O.
+
+Desactivado por defecto. Antes de activar en producción, reservar N y O con encabezados exactos «Canal de aviso» y «Total de líneas» y que funciona la automatización y los canales habilitados. Configurar `LER_ORDER_NOTIFICATIONS_ENABLED=true` en el servidor y `NEXT_PUBLIC_LER_ORDER_NOTIFICATIONS_ENABLED=true` al compilar la app. Para revertir, desactivar primero en el servidor y recompilar con el selector oculto; desactivar por separado cualquier automatización ya instalada. No convertir filas antiguas en opt-in automático.
