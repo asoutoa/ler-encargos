@@ -27,6 +27,39 @@ type Order = {
 };
 type Feedback = { kind: "success" | "error"; text: string };
 
+function CopyStatus({ status, code, disabled }: { status: Status; code: string; disabled: boolean }) {
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  const isCopying = useRef(false);
+  const text = `Ler Librerías · Encargo ${code}: ${labels[status]}.
+Consulta el estado en https://ler-encargos.vercel.app/seguimiento`;
+  const unavailable = disabled || !labels[status] || !/^[A-F0-9]{12}$/i.test(code);
+
+  async function copy() {
+    if (unavailable || isCopying.current) return;
+    isCopying.current = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    } finally {
+      isCopying.current = false;
+    }
+  }
+
+  return (
+    <div className="stack">
+      <button className="button ghost" type="button" disabled={unavailable} onClick={() => void copy()}>Copiar aviso de estado</button>
+      {!unavailable && copyState === "copied" && <p className="muted" role="status">Aviso copiado. No se ha enviado.</p>}
+      {!unavailable && copyState === "manual" && (
+        <label>Copia el aviso manualmente
+          <textarea className="input" rows={3} readOnly value={text} onFocus={(event) => event.currentTarget.select()} />
+        </label>
+      )}
+    </div>
+  );
+}
+
 export default function Admin() {
   const [sb] = useState(() => createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -40,6 +73,7 @@ export default function Admin() {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<Record<string, Feedback>>({});
   const [pending, setPending] = useState<Record<string, Status>>({});
+  const [unconfirmed, setUnconfirmed] = useState<Record<string, boolean>>({});
   const saving = useRef(new Set<string>());
 
   async function refresh() {
@@ -49,6 +83,7 @@ export default function Admin() {
     if (error) setMessage("No se pudieron cargar los pedidos. Comprueba tu conexión o tus permisos.");
     else {
       setOrders(data || []);
+      setUnconfirmed({});
       setMessage("");
     }
   }
@@ -84,12 +119,18 @@ export default function Admin() {
 
   function applyStatus(id: string, status: Status) {
     setOrders((previous) => previous.map((order) => order.id === id ? { ...order, status } : order));
+    setUnconfirmed((previous) => {
+      const rest = { ...previous };
+      delete rest[id];
+      return rest;
+    });
   }
 
   async function change(order: Order, nextStatus: Status) {
     const { id, status: previousStatus } = order;
     if (saving.current.has(id) || previousStatus === nextStatus) return;
     saving.current.add(id);
+    setUnconfirmed((previous) => ({ ...previous, [id]: true }));
     setPending((previous) => ({ ...previous, [id]: nextStatus }));
     setFeedback((previous) => {
       const rest = { ...previous };
@@ -142,6 +183,7 @@ export default function Admin() {
     }
     setSession(false);
     setOrders([]);
+    setUnconfirmed({});
     setFeedback({});
     setMessage("");
   }
@@ -186,6 +228,8 @@ export default function Admin() {
                 <label>Estado<select value={pending[id] ?? order.status} disabled={loading || !!pending[id]} onChange={(e) => void change(order, e.target.value as Status)}>
                   {statuses.map((status) => <option key={status} value={status}>{labels[status]}</option>)}
                 </select></label>
+                <CopyStatus key={order.status + ":" + String(Boolean(pending[id])) + ":" + loading} status={order.status} code={order.tracking_code}
+                  disabled={loading || Boolean(unconfirmed[id]) || Boolean(pending[id])} />
                 {pending[id] && <p className="muted" role="status">Guardando…</p>}
                 {notice && <p className={notice.kind === "error" ? "alert" : "muted"} role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>}
               </div>
