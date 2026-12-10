@@ -12,7 +12,7 @@ export async function exportOrder(code:string,c:Customer,items:Item[]){
  const auth=await fetch("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:unsigned+"."+signature}),signal:AbortSignal.timeout(8000)});
  if(!auth.ok)throw new Error("Sheets authentication HTTP "+auth.status);
  const {access_token}=await auth.json();
- const values=items.map((b,i)=>[code,new Date().toISOString(),c.name,c.phone,c.email||"",b.title,b.author||"",b.isbn||"",b.quantity,"Recibido","",c.notes||"",code+"-"+(i+1)]);
+ const values=items.map((b,i)=>[code,new Date().toISOString(),c.name,c.phone,c.email||"",b.title,b.author||"",b.isbn||"",b.quantity,"Pendiente","",c.notes||"",code+"-"+(i+1)]);
  const response=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(id)+"/values/Encargos!A:M:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",headers:{Authorization:"Bearer "+access_token,"Content-Type":"application/json"},body:JSON.stringify({values}),signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw new Error("Sheets append HTTP "+response.status);
 }
