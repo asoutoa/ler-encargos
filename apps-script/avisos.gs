@@ -54,7 +54,7 @@ function lerPlanNotice_(rows, edit, config) {
   const phoneValid = /^\+[1-9]\d{7,14}$/.test(phone) || /^[67-9]\d{8}$/.test(phone);
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !/[;,<>]/.test(email) && email.length <= 254;
   const text = edit.next === "Pedido"
-    ? "Ler Librerías: hemos pedido al proveedor al menos un libro de tu encargo " + code + ". Te avisaremos cuando esté listo para recoger."
+    ? "Ler Librerías: hemos pedido al proveedor al menos un libro de tu encargo " + code + ". Puede tardar un poco. Te avisaremos cuando esté listo para recoger."
     : "Ler Librerías: tu encargo " + code + " ya está en la tienda. Puedes pasar a recogerlo.";
   return {
     code,
